@@ -23,13 +23,29 @@ jobs:
       - name: Extract project ZIP
         run: |
           mkdir -p source
-          unzip -q *.zip -d source
-          GRADLE_FILE=$(find source -name gradlew -type f | head -n 1)
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "لم يتم العثور على gradlew داخل ZIP"
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -type f | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "لم يتم العثور على ملف ZIP"
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$GRADLE_FILE")" >> $GITHUB_ENV
+          unzip -q "$ZIP_FILE" -d source
+
+          GRADLE_FILE=$(find source -name gradlew -type f | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "لم يتم العثور على gradlew"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
+          echo "مسار المشروع: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR/gradle/wrapper"
+
+          if [ ! -f "$PROJECT_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
+            echo "ملف gradle-wrapper.jar غير موجود بجانب gradlew"
+            exit 1
+          fi
 
       - name: Build APK
         run: |
